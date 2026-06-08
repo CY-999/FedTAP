@@ -1,0 +1,27 @@
+\begin{table*}[t]
+\centering
+\caption{ASR$_{\mathrm{full}}$ and ASR$_{\mathrm{partial(2/3)}}$ under Distributed Backdoor Attack (DBA).}
+\label{tab:dba_asr_full_partial}
+\small
+\setlength{\tabcolsep}{4.8pt}
+\renewcommand{\arraystretch}{1.10}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l|ccccc|c}
+\toprule
+Dataset & TrimmedMean & FLTrust & FLShield & FLAME & FoolsGold & FedTAP \\
+\midrule
+\multicolumn{7}{c}{\textbf{ASR$_{\mathrm{full}}$ (full trigger)}}\\
+\midrule
+CIFAR-10 & 0.7538 $\pm$ 0.0595 & 0.8073 $\pm$ 0.0742 & 0.9021 $\pm$ 0.0280 & 0.7669 $\pm$ 0.0665 & 0.9091 $\pm$ 0.0245 & 0.2361 $\pm$ 0.0869 \\
+CIFAR-100 & 0.9062 $\pm$ 0.0195 & 0.9932 $\pm$ 0.0026 & 0.9563 $\pm$ 0.0116 & 0.9068 $\pm$ 0.0276 & 0.9548 $\pm$ 0.0098 & 0.5983 $\pm$ 0.0554 \\
+Tiny-ImageNet & 0.6701 $\pm$ 0.0321 & 0.5972 $\pm$ 0.0476 & 0.4801 $\pm$ 0.0123 & 0.3818 $\pm$ 0.0279 & 0.4691 $\pm$ 0.0152 & 0.3689 $\pm$ 0.0117 \\
+\midrule
+\multicolumn{7}{c}{\textbf{ASR$_{\mathrm{partial(2/3)}}$ (2/3 trigger fragments)}}\\
+\midrule
+CIFAR-10 & 0.5847 $\pm$ 0.0433 & 0.6373 $\pm$ 0.1061 & 0.7615 $\pm$ 0.0332 & 0.5814 $\pm$ 0.0755 & 0.7635 $\pm$ 0.0347 & 0.1371 $\pm$ 0.0232 \\
+CIFAR-100 & 0.7336 $\pm$ 0.0329 & 0.9661 $\pm$ 0.0097 & 0.8340 $\pm$ 0.0312 & 0.7399 $\pm$ 0.0430 & 0.8455 $\pm$ 0.0306 & 0.4638 $\pm$ 0.0599 \\
+Tiny-ImageNet & 0.6308 $\pm$ 0.0281 & 0.5125 $\pm$ 0.0440 & 0.4078 $\pm$ 0.0164 & 0.3135 $\pm$ 0.0268 & 0.4022 $\pm$ 0.0151 & 0.3026 $\pm$ 0.0137 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

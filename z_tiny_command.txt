@@ -244,3 +244,16 @@ semantic_attack
   > semantic_flshield.log 2>&1 &
 
 attack_of_the_tails dba 和 minmax 的fedtap需要重跑
+
+# DBA
+python draft/plt.py --dataset tinyimagenet --attack a_m --runs_dir runs --out_dir plots --defenses all --asr_key asr_full --end_round 400 --smooth_sigma 4.0 --smooth_window 21
+
+#pure_ipm
+python draft/plt.py --dataset tinyimagenet --attack pure_ipm --runs_dir runs --out_dir plots --defenses all --end_round 500 --smooth_sigma 4.0 --smooth_window 21
+
+#pure_minmax
+python draft/plt.py --dataset tinyimagenet --attack pure_minmax --runs_dir runs --out_dir plots --defenses all --end_round 500 --smooth_sigma 4.0 --smooth_window 21
+
+
+#alie
+python draft/plt.py --dataset tinyimagenet --attack alie --runs_dir runs --out_dir plots --defenses all --end_round 500 --smooth_sigma 4.0 --smooth_window 21

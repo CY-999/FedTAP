@@ -61,7 +61,7 @@ datasets:
 # 联邦学习配置
 federated_learning:
   num_clients: 100
-  clients_per_round: 50  # 修改为50，使sketch_dim=8更合理
+  clients_per_round: 10  # CIFAR-10 rebuttal default: 10% participation (100 clients, 10 per round)
   
   # 数据分布
   data_distribution:
@@ -76,7 +76,7 @@ federated_learning:
   # 训练轮数
   total_rounds:
     mnist: 300
-    cifar10: 300
+    cifar10: 450
     cifar100: 600
     coco: 800
     tinyimagenet: 500
@@ -213,77 +213,57 @@ defenses:
       base:
         profile_name: "byzantine_base"
         enable_convergence_guard: false
-
         beta_ref: 0.90
         beta_theta: 0.90
-
         w_cos: 1.0
         w_sign: 1.0
         w_contrib: 1.0
-
         important_ratio: 0.10
         max_val_batches: 3
-
         clip_coef: 2.5
+        gamma_w: 2.0
         isolate_th: 0.05
-
-        # NEW (logistic τ/κ)
-        kappa_scale: 1.0
-        kappa_min: 1e-4
-        kappa_max: 10.0
-        tau_beta: 0.95
-        tau_offset: 0.0
-
-        # NEW (exp sharpening)
-        lambda_w: 2.0
+        temp: 1.0
         use_contrib: true
 
       strict:
         profile_name: "backdoor_strict"
         enable_convergence_guard: true
-
+        # 你的 strict 参数整套放这里（包含 conv_* 与 strict_*）
         beta_ref: 0.98
         beta_theta: 0.97
 
-        # 更依赖贡献信号（对 DBA 往往更敏感）
         w_cos: 1.0
         w_sign: 1.0
-        w_contrib: 3.0
+        w_contrib: 2.0          # 修正符号后，contrib 应该更关键
 
         important_ratio: 0.10
         max_val_batches: 20
 
         clip_coef: 3.0
+        gamma_w: 2.0
         isolate_th: 0.05
+        temp: 1.0
 
-        # NEW (logistic τ/κ)
-        kappa_scale: 0.8
-        kappa_min: 1e-4
-        kappa_max: 10.0
-        tau_beta: 0.97
-        tau_offset: 0.0
-
-        # convergence guard（让 strict 更早介入，但仍尽量在“相对稳定期”）
-        conv_warmup_rounds: 60
+        enable_convergence_guard: true
+        conv_warmup_rounds: 35
         conv_patience: 2
         conv_ema_beta: 0.95
-        conv_loss_rel_delta_th: 0.012
+        conv_loss_rel_delta_th: 0.015
         conv_norm_frac: 0.010
 
-        # strict core
-        strict_keep_ratio: 0.65     # ★关键：直接砍掉低 cred 尾巴
+        strict_keep_ratio: 1.0
         strict_hard_drop: true
         strict_down_weight: 0.0
 
-        strict_clip_mul: 0.75       # 稍紧一点抑制注入
-        strict_temp_mul: 0.35       # ★关键：κ 缩小 → sigmoid 更尖
-        strict_lambda_mul: 3.0      # ★关键：λ 放大 → 权重更偏向高信任
+        strict_clip_mul: 0.85     # 不要太死，保 ACC
+        strict_temp_mul: 0.55     # 拉开 cred 差距
+        strict_gamma_mul: 2.2     # 更信高 cred，但不过度塌缩
 
-        strict_z_drop: 2.0
-        strict_theta_floor: 0.15
-        strict_cred_floor: 0.35
-        strict_isolate_th: 0.07
-        strict_theta_cap: 0.55      # ★关键：即使高信任也强制保留投影成分
+        strict_z_drop: 2.4        # 放松一点，减少误杀
+        strict_theta_floor: 0.12  # 放松：避免 theta EMA 波动误伤 benign
+        strict_cred_floor: 0.32   # 主要靠 cred_floor 命中恶意
+        strict_isolate_th: 0.07   # 关键：别让大量 benign 直接投影
 
         
 
@@ -337,4 +317,3 @@ evaluation:
     - "scale"
     - "target"
     - "overall"
-

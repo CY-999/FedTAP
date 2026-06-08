@@ -1,0 +1,18 @@
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\caption{\textbf{Effect of imbalanced root set on CIFAR-10 under DBA.}
+Both settings use FedTAP with root size 200. The imbalanced root is sampled from clean held-out data with Dirichlet $\alpha_{\rm root}=0.1$, while evaluation remains class-balanced.}
+\label{tab:imbalanced_root}
+\vspace{-2pt}
+\begin{tabular}{lccc}
+\toprule
+Root set & ACC & ASR$_{\rm full}$ & ASR$_{\rm partial(2/3)}$ \\
+\midrule
+Balanced & 0.813\(\pm\)0.017 & 0.236\(\pm\)0.087 & 0.137\(\pm\)0.023 \\
+Imbalanced, $\alpha_{\rm root}=0.1$ & 0.805\(\pm\)0.018 & 0.394\(\pm\)0.095 & 0.245\(\pm\)0.050 \\
+\bottomrule
+\end{tabular}
+\vspace{-5pt}
+\end{table}

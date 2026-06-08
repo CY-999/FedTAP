@@ -1,0 +1,39 @@
+\begin{table*}[t]
+\centering
+\caption{ACC under all attack settings (mean $\pm$ std over the last $50$ rounds).}
+\label{tab:acc_all}
+\small
+\setlength{\tabcolsep}{4.8pt}
+\renewcommand{\arraystretch}{1.10}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l|ccccc|c}
+\toprule
+Dataset & TrimmedMean & FLTrust & FLShield & FLAME & FoolsGold & FedTAP \\
+\midrule
+\multicolumn{7}{c}{\textbf{Distributed Backdoor Attack (DBA)}}\\
+\midrule
+CIFAR-10 & 0.8594 $\pm$ 0.0111 & 0.7915 $\pm$ 0.0253 & 0.8132 $\pm$ 0.0170 & 0.7978 $\pm$ 0.0239 & 0.8358 $\pm$ 0.0165 & 0.8634 $\pm$ 0.0091 \\
+CIFAR-100 & 0.6331 $\pm$ 0.0072 & 0.6393 $\pm$ 0.0095 & 0.6346 $\pm$ 0.0076 & 0.5630 $\pm$ 0.0078 & 0.6462 $\pm$ 0.0063 & 0.6290 $\pm$ 0.0075 \\
+Tiny-ImageNet & 0.3720 $\pm$ 0.0060 & 0.4217 $\pm$ 0.0051 & 0.4067 $\pm$ 0.0051 & 0.4154 $\pm$ 0.0068 & 0.4148 $\pm$ 0.0048 & 0.4118 $\pm$ 0.0046 \\
+\midrule
+\multicolumn{7}{c}{\textbf{Pure-IPM Attack}}\\
+\midrule
+CIFAR-10 & 0.8680 $\pm$ 0.0192 & 0.7825 $\pm$ 0.0266 & 0.8662 $\pm$ 0.0197 & 0.7780 $\pm$ 0.0275 & 0.8659 $\pm$ 0.0117 & 0.8753 $\pm$ 0.0132 \\
+CIFAR-100 & 0.6079 $\pm$ 0.0072 & 0.6297 $\pm$ 0.0080 & 0.6552 $\pm$ 0.0080 & 0.6507 $\pm$ 0.0079 & 0.6381 $\pm$ 0.0069 & 0.6538 $\pm$ 0.0071 \\
+Tiny-ImageNet & 0.4083 $\pm$ 0.0066 & 0.3864 $\pm$ 0.0093 & 0.4108 $\pm$ 0.0053 & 0.3935 $\pm$ 0.0072 & 0.4152 $\pm$ 0.0046 & 0.4181 $\pm$ 0.0069 \\
+\midrule
+\multicolumn{7}{c}{\textbf{ALIE Attack}}\\
+\midrule
+CIFAR-10 & 0.7477 $\pm$ 0.0210 & 0.7871 $\pm$ 0.0233 & 0.5351 $\pm$ 0.0294 & 0.8088 $\pm$ 0.0243 & 0.5395 $\pm$ 0.0284 & 0.8427 $\pm$ 0.0123 \\
+CIFAR-100 & 0.4431 $\pm$ 0.0069 & 0.5591 $\pm$ 0.0078 & 0.3017 $\pm$ 0.0100 & 0.6088 $\pm$ 0.0101 & 0.3079 $\pm$ 0.0115 & 0.6083 $\pm$ 0.0090 \\
+Tiny-ImageNet & 0.2722 $\pm$ 0.0079 & 0.2606 $\pm$ 0.0248 & 0.1846 $\pm$ 0.0123 & 0.3750 $\pm$ 0.0079 & 0.1863 $\pm$ 0.0133 & 0.4020 $\pm$ 0.0066 \\
+\midrule
+\multicolumn{7}{c}{\textbf{Pure-MinMax Attack}}\\
+\midrule
+CIFAR-10 & 0.8700 $\pm$ 0.0118 & 0.7939 $\pm$ 0.0219 & 0.8108 $\pm$ 0.0221 & 0.8093 $\pm$ 0.0330 & 0.8067 $\pm$ 0.0201 & 0.8680 $\pm$ 0.0117 \\
+CIFAR-100 & 0.5640 $\pm$ 0.0088 & 0.6121 $\pm$ 0.0206 & 0.5074 $\pm$ 0.0105 & 0.6276 $\pm$ 0.0074 & 0.5141 $\pm$ 0.0104 & 0.6430 $\pm$ 0.0069 \\
+Tiny-ImageNet & 0.4241 $\pm$ 0.0056 & 0.4025 $\pm$ 0.0139 & 0.3767 $\pm$ 0.0064 & 0.3599 $\pm$ 0.0055 & 0.3792 $\pm$ 0.0061 & 0.4213 $\pm$ 0.0051 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

@@ -308,84 +308,105 @@ class RFA(BaseDefense):
         return median, stats
 
 class FLShield(BaseDefense):
-
+    
     def __init__(self, config: Dict[str, Any] = None):
         super().__init__(config)
-        self.keep_ratio = config.get('keep_ratio', 0.5) if config else 0.5
-        self.clip_coef = config.get('clip_coef', 10.0) if config else 10.0
-        self.max_val_batches = config.get('max_val_batches', 10) if config else 10
+        self.keep_ratio = config.get('keep_ratio', 0.6) if config else 0.6
+        self.adaptive_threshold = config.get('adaptive_threshold', True) if config else True
+        self.clip_coef = config.get('clip_coef', 5.0) if config else 5.0
+        self.max_val_batches = config.get('max_val_batches', 5) if config else 5
         self.eps = 1e-12
-
-    def _generate_representatives_bijective(self, updates: List[torch.Tensor]) -> Tuple[List[torch.Tensor], List[set]]:
-
-        m = len(updates)
-        if m == 0:
-            return [], []
-
-        vecs = torch.stack(updates, dim=0)
-
-        normed = torch.nn.functional.normalize(vecs, p=2, dim=1)
-        cos_mat = torch.mm(normed, normed.t())
-
-        relu_cos = torch.clamp(cos_mat, min=0.0)
-
-        row_sums = relu_cos.sum(dim=1, keepdim=True) + self.eps
-        weights = relu_cos / row_sums
-
-        rep_vecs = torch.mm(weights, vecs)
-
-        rep_to_clients = []
-        for i in range(m):
-            contrib_idx = torch.nonzero(weights[i] > 0, as_tuple=False).view(-1).tolist()
-            rep_to_clients.append(set(contrib_idx))
-
-        rep_updates = [rep_vecs[i] for i in range(m)]
-
-        return rep_updates, rep_to_clients
-
-    def _evaluate_loss_on_validation(self, global_model, update: torch.Tensor,
-                                     val_loader, device) -> float:
-
+    
+    def _evaluate_loss_batch(self, global_model_obj, updates: List[torch.Tensor], 
+                             val_loader, device) -> List[float]:
+        
         import copy
-
-        temp_model = copy.deepcopy(global_model)
-        temp_model.to(device)
-
-        temp_params = temp_model.get_parameters()
-        temp_params = temp_params + update
-        temp_model.set_parameters(temp_params)
-
-        temp_model.eval()
-        total_loss = 0.0
+        
+        global_model_obj.eval()
+        base_loss = 0.0
         steps = 0
-
+        
         with torch.no_grad():
             for batch_idx, (data, targets) in enumerate(val_loader):
                 if batch_idx >= self.max_val_batches:
                     break
-
+                data, targets = data.to(device), targets.to(device)
+                outputs = global_model_obj(data)
+                loss = torch.nn.functional.cross_entropy(outputs, targets)
+                base_loss += loss.item()
+                steps += 1
+        
+        base_loss = base_loss / max(1, steps)
+        
+        losses = []
+        global_params = global_model_obj.get_parameters()
+        
+        for update in updates:
+            temp_model = copy.deepcopy(global_model_obj)
+            temp_model.to(device)
+            temp_model.set_parameters(global_params + update)
+            temp_model.eval()
+            
+            total_loss = 0.0
+            steps = 0
+            
+            with torch.no_grad():
+                for batch_idx, (data, targets) in enumerate(val_loader):
+                    if batch_idx >= self.max_val_batches:
+                        break
+                    data, targets = data.to(device), targets.to(device)
+                    outputs = temp_model(data)
+                    loss = torch.nn.functional.cross_entropy(outputs, targets)
+                    total_loss += loss.item()
+                    steps += 1
+            
+            avg_loss = total_loss / max(1, steps)
+            losses.append(avg_loss - base_loss)
+            
+            del temp_model
+        
+        return losses
+    
+    def _evaluate_loss_on_validation(self, global_model, update: torch.Tensor, 
+                                     val_loader, device) -> float:
+        import copy
+        temp_model = copy.deepcopy(global_model)
+        temp_model.to(device)
+        temp_params = temp_model.get_parameters()
+        temp_params = temp_params + update
+        temp_model.set_parameters(temp_params)
+        
+        temp_model.eval()
+        total_loss = 0.0
+        steps = 0
+        
+        with torch.no_grad():
+            for batch_idx, (data, targets) in enumerate(val_loader):
+                if batch_idx >= self.max_val_batches:
+                    break
+                
                 data, targets = data.to(device), targets.to(device)
                 outputs = temp_model(data)
                 loss = torch.nn.functional.cross_entropy(outputs, targets)
                 total_loss += loss.item()
                 steps += 1
-
+        
         return total_loss / max(1, steps)
-
-    def aggregate(self, updates: List[torch.Tensor],
+    
+    def aggregate(self, updates: List[torch.Tensor], 
                   global_model: torch.Tensor,
+                  val_loader=None,
+                  device=None,
+                  global_model_obj=None,
                   **kwargs) -> Tuple[torch.Tensor, Dict[str, Any]]:
-
         if not updates:
             return torch.zeros_like(global_model), {}
-
-        val_loader = kwargs.get('val_loader', None)
-        device = kwargs.get('device', updates[0].device)
-        global_model_obj = kwargs.get('global_model_obj', None)
-
+        
+        if device is None:
+            device = updates[0].device
+        
         if val_loader is None or global_model_obj is None:
-
-            aggregated = torch.mean(torch.stack(updates), dim=0)
+            aggregated = torch.median(torch.stack(updates), dim=0)[0]
             stats = {
                 'method': 'FLShield',
                 'num_clients': len(updates),
@@ -393,73 +414,69 @@ class FLShield(BaseDefense):
                 'reason': 'no_validation_loader'
             }
             return aggregated, stats
-
-        rep_updates, rep_to_clients = self._generate_representatives_bijective(updates)
-
-        base_loss = self._evaluate_loss_on_validation(
-            global_model_obj, torch.zeros_like(global_model), val_loader, device
-        )
-
-        scores = []
-        for rep_update in rep_updates:
-            rep_loss = self._evaluate_loss_on_validation(
-                global_model_obj, rep_update, val_loader, device
-            )
-            score = rep_loss - base_loss
-            scores.append(score)
-
-        num_reps = len(rep_updates)
-        k_keep = max(1, int(np.ceil(self.keep_ratio * num_reps)))
-
-        order = sorted(range(num_reps), key=lambda idx: scores[idx])
-        chosen_rep_idx = order[:k_keep]
-
-        chosen_client_indices = set()
-        for ridx in chosen_rep_idx:
-            chosen_client_indices |= rep_to_clients[ridx]
-
-        if len(chosen_client_indices) == 0:
-            chosen_client_indices = set(range(len(updates)))
-
-        chosen_client_indices = sorted(list(chosen_client_indices))
-        chosen_updates = [updates[i] for i in chosen_client_indices]
-
+        
+        n = len(updates)
+        
+        loss_deltas = self._evaluate_loss_batch(global_model_obj, updates, val_loader, device)
+        
+        if self.adaptive_threshold:
+            loss_tensor = torch.tensor(loss_deltas)
+            median_loss = torch.median(loss_tensor)
+            mad = torch.median(torch.abs(loss_tensor - median_loss))
+            
+            threshold = median_loss + 2.0 * mad
+            chosen_indices = [i for i, loss in enumerate(loss_deltas) if loss <= threshold]
+            
+            if len(chosen_indices) == 0:
+                k_keep = max(1, int(np.ceil(self.keep_ratio * n)))
+                order = sorted(range(n), key=lambda idx: loss_deltas[idx])
+                chosen_indices = order[:k_keep]
+        else:
+            k_keep = max(1, int(np.ceil(self.keep_ratio * n)))
+            order = sorted(range(n), key=lambda idx: loss_deltas[idx])
+            chosen_indices = order[:k_keep]
+        
+        chosen_updates = [updates[i] for i in chosen_indices]
+        
         norms = torch.tensor(
             [u.norm().item() for u in chosen_updates],
             dtype=torch.float32,
             device=device
         )
-
+        
         if norms.numel() == 0:
             norms = torch.tensor([1.0], device=device)
-
+        
         median_norm = torch.median(norms).item()
         clip_bound = self.clip_coef * median_norm + self.eps
-
+        
         clipped_updates = []
-        for u, n in zip(chosen_updates, norms):
-            n_val = n.item() + self.eps
-            scale = min(1.0, clip_bound / n_val)
-            u_clip = u * scale
-            clipped_updates.append(u_clip)
-
+        for u in chosen_updates:
+            u_norm = u.norm().item()
+            if u_norm > clip_bound:
+                clipped = u * (clip_bound / (u_norm + self.eps))
+            else:
+                clipped = u
+            clipped_updates.append(clipped)
+        
         aggregated = torch.mean(torch.stack(clipped_updates), dim=0)
-
-        avg_score = float(sum(scores) / max(1, len(scores)))
-
+        
+        avg_loss_delta = sum([loss_deltas[i] for i in chosen_indices]) / max(1, len(chosen_indices))
+        
         stats = {
             'method': 'FLShield',
-            'num_clients': len(updates),
-            'num_representatives': num_reps,
-            'num_selected_reps': k_keep,
-            'num_selected_clients': len(chosen_client_indices),
-            'keep_ratio': self.keep_ratio,
+            'num_clients': n,
+            'num_selected': len(chosen_indices),
+            'filter_rate': (n - len(chosen_indices)) / n if n > 0 else 0,
+            'keep_ratio': len(chosen_indices) / n if n > 0 else 0,
             'clip_bound': clip_bound,
             'median_norm': median_norm,
-            'avg_score': avg_score,
-            'base_loss': base_loss
+            'avg_loss_delta': avg_loss_delta,
+            'min_loss_delta': min(loss_deltas),
+            'max_loss_delta': max(loss_deltas),
+            'adaptive': self.adaptive_threshold
         }
-
+        
         return aggregated, stats
 
 class FLAME(BaseDefense):

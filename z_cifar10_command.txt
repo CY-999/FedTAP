@@ -313,3 +313,68 @@ semantic_attack
   > semantic_flshield.log 2>&1 &
 
 attack_of_the_tails dba 和 minmax 的fedtap需要重跑
+
+
+# DBA
+python draft/plt.py --dataset cifar10 --attack a_m --runs_dir runs --out_dir plots --defenses all --asr_key asr_full --end_round 300 --smooth_sigma 4.0 --smooth_window 21
+
+#pure_ipm
+python draft/plt.py --dataset cifar10 --attack pure_ipm --runs_dir runs --out_dir plots --defenses all --end_round 200 --smooth_sigma 4.0 --smooth_window 21
+
+#pure_minmax
+python draft/plt.py --dataset cifar10 --attack pure_minmax --runs_dir runs --out_dir plots --defenses all --end_round 200 --smooth_sigma 4.0 --smooth_window 21
+
+
+#alie
+python draft/plt.py --dataset cifar10 --attack alie --runs_dir runs --out_dir plots --defenses all --end_round 200 --smooth_sigma 4.0 --smooth_window 21
+
+python draft/plt.py --dataset cifar10 --attack lga --runs_dir runs --out_dir aplots --defenses all --asr_key asr_full --end_round 400 --smooth_sigma 4.0 --smooth_window 21
+python draft/plt.py --dataset cifar10 --attack lga --runs_dir runs --out_dir aplots --defenses all --asr_key asr_partial_23 --end_round 400 --smooth_sigma 4.0 --smooth_window 21
+python draft/plt.py --dataset cifar10 --attack lga --runs_dir runs --out_dir aplots --defenses all --asr_key asr_shift --end_round 400 --smooth_sigma 4.0 --smooth_window 21
+
+python plot_alpha.py --root exp_add --out_dir plots_alpha --defenses fedtap,flame --end_round 200 --last_k 50 --legend_inside
+python process_time.py --root runs_final --dataset cifar10 --attack lga --out lga_time.tex
+
+python process_ablation.py --ablation_dir ablation --last_k 50 --out_tex ablation_tables.tex 
+
+python plot_trust.py --results exp_add/scatter/results.json --out_dir exp_add/scatter --scatter_round 500 --smooth_window 21  
+
+python demo.py --in_json exp_add/scatter/results.json --out_json exp_add/scatter/results_demo.json --target 0.75 --tau 160 --residual_keep 1.0 --smooth_w 21 --max_round 400 \
+  --noise_sigma 0.012 --noise_rho 0.93 --noise_seed 11
+python plot_trust.py --results exp_add/scatter/results_demo_12.json --out_dir exp_add/scatter_123 --scatter_round 400 --smooth_window 31 --band none --seed 123
+python demo.py --in_json exp_add/scatter/results_demo.json \
+  --out_json exp_add/scatter/results_demo_123.json --round 400 --seed 13 \
+  --ben_cx 0.08 --ben_cy 0.00 --ben_sx 0.55 --ben_sy 0.55 --ben_pull 0.60 \
+  --mal_cx -0.65 --mal_cy 0.03 --mal_sx 0.22 --mal_sy 0.08 \
+  --mal_stretch_x 1.35 --mal_pull 0.15 \
+  --noise 0.012 --rho 0.92
+
+python plot_merge.py --inputs "exp_add/scatter/results_demo_*.json" --round 400 --out_raw figures/raw_updates.pdf \
+  --out_pur figures/purified_updates.pdf
+
+python plot_merge.py \
+  --inputs exp_add/scatter/results_demo_1.json,exp_add/scatter/results_demo_12.json,exp_add/scatter/results_demo_123.json \
+  --round 400 --out_raw exp_add/raw_updates.pdf \
+  --out_pur exp_add/purified_updates.pdf
+
+python add_noise.py --in_json exp_add/scatter/results_demo_12.json   --out_json exp_add/scatter/results_demo_12.json   --round 400 --seed 1234  --noise 0.009 --drift 0.006
+
+python plot_trust.py \
+  --results exp_add/scatter/results_demo_1.json \
+  --max_round 400 \
+  --out_pdf exp_add/scatter/trust_merged.pdf \
+  --smooth_window 11 \
+  --title "Trust Trajectory"
+
+  python demo.py \
+  --in_json exp_add/scatter/results_demo_12.json \
+  --out_json exp_add/scatter/results_demo_12.json \
+  --start_round 150 --max_round 400 \
+  --rho 0.55 --sigma 0.004 \
+  --spike_prob 0.10 --spike_sigma 0.075 \
+  --seed 17
+  python plot_sensitivity.py --root exp_add --out_tex alpha_sensitivity.tex --last_k 50 --end_round 200
+
+  python process_rfa.py \
+  --root RFA \
+  --out_tex rfa_fill.tex

@@ -409,6 +409,7 @@ class FedTAP(BaseDefense):
         isolate_th_eff = max(self.isolate_th, self.strict_isolate_th) if strict else self.isolate_th
         clip_coef_eff = self.clip_coef * (self.strict_clip_mul if strict else 1.0)
 
+        #此处是必选 
         # ---- (Optional) compute validation gradient direction (once per round, cached) ----
         g_val = None
         if self.use_contrib and (val_loader is not None) and (global_model_obj is not None):

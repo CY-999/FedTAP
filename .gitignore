@@ -9,22 +9,42 @@ __pycache__/
 .mypy_cache/
 .cache/
 
-# ===== VSCode =====
+# ===== Editor / OS files =====
 .vscode/
-
-# ===== Logs =====
-*.log
-runs/**/logs/
-nohup.out
-
-# ===== OS files =====
 .DS_Store
 Thumbs.db
 
-# experiment outputs
-runs*/
-plots*/
-mnist/
+# ===== Logs =====
+*.log
+nohup.out
+runs/**/logs/
+logs_rebuttal/
+src/logs_rebuttal/
 
-# datasets
-src/data/*
+# ===== Experiment outputs =====
+runs*/
+src/runs*/
+logs*/
+src/logs*/
+*.pt
+*.pth
+*.ckpt
+*.npz
+*.npy
+
+# Generated plots are ignored by default, except curated paper/rebuttal figures.
+plots*/
+src/plots*/
+!src/plots_final/
+!src/plots_final/**
+!src/plots_alpha/
+!src/plots_alpha/**
+
+# ===== Local dataset caches =====
+/mnist/
+/data/
+src/data/cifar-10-batches-py/
+src/data/cifar-100-python/
+src/data/tiny-imagenet-200/
+src/data/mnist/
+src/data/coco/
