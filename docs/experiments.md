@@ -1,10 +1,10 @@
-# 实验配置与复现
+# Experimental Protocols
 
-本页命令均在 `src/` 目录下使用 Bash 执行。数据布局见[数据准备](../src/data/README.md)，基础参数见 [experiment_config.yaml](../src/experiment_config.yaml)。
+本页命令以 `src/` 为工作目录，使用 Bash 执行。数据布局和基础参数分别见[数据准备](../src/data/README.md)与[`experiment_config.yaml`](../src/experiment_config.yaml)。
 
-## 多数据集对照
+## Cross-Dataset Evaluation
 
-以下命令在 CIFAR-10、CIFAR-100 和 Tiny-ImageNet 上使用 ResNet-18，对比 FedTAP 和 FedAvg。每个组合输出一个独立的 `results.json`。`a_m` 对应多轮 DBA，`lga` 对应 LGA，Byzantine 对照可将 `attack_mode` 设为 `alie`、`pure_ipm`、`pure_minmax` 或 `untargeted_label_flip`，并沿用相同的客户端划分和采样设置。
+以下实验在 CIFAR-10、CIFAR-100 和 Tiny-ImageNet 上以 ResNet-18 为骨干模型，在多轮 DBA（`a_m`）设置下对比 FedTAP 与 FedAvg。每个数据集和防御方法组合分别生成 `results.json`。`lga` 对应 LGA。拜占庭攻击对照可将 `attack_mode` 设为 `alie`、`pure_ipm`、`pure_minmax` 或 `untargeted_label_flip`，并沿用相同的客户端划分和采样设置。
 
 ```bash
 for dataset in cifar10 cifar100 tinyimagenet; do
@@ -16,23 +16,23 @@ for dataset in cifar10 cifar100 tinyimagenet; do
 done
 ```
 
-`--experiment` 接收 JSON 字符串。`seed`、`clients_per_round`、`total_rounds` 和 `start_round` 可在此指定。客户端总数和非 IID 划分的 Dirichlet α 分别由 YAML 的 `federated_learning.num_clients` 和 `federated_learning.data_distribution.non_iid_alpha` 控制。`defenses.FedTAP.profile` 为 `auto` 时，入口按配置中的攻击类别选择 `base` 或 `strict` 参数档。FedTAP 的其他运行参数可通过 JSON 中的 `defense_config` 覆盖。
+`--experiment` 接收 JSON 字符串，可指定 `seed`、`clients_per_round`、`total_rounds` 和 `start_round`。客户端总数与 Non-IID 划分的 Dirichlet α 分别由 YAML 中的 `federated_learning.num_clients` 和 `federated_learning.data_distribution.non_iid_alpha` 设定。当 `defenses.FedTAP.profile` 为 `auto` 时，入口按配置中的攻击类别选用 `base` 或 `strict` 参数组。FedTAP 的其他运行参数可通过 JSON 中的 `defense_config` 覆盖。
 
-## CIFAR-10 服务端根集与参与率
+## CIFAR-10 Root Set and Client Participation
 
-在 CIFAR-10 上可使用 ResNet-18、100 个客户端、每轮采样 10 个客户端（10% 参与率），在 Dirichlet `α=0.5` 或 `α=0.1` 的非 IID 设置下比较准确率和完整触发器 ASR。对照各组采用相同的随机种子、数据划分、攻击开始轮和评估窗口。
+在 CIFAR-10 上使用 ResNet-18，从 100 个客户端中每轮采样 10 个（参与率 10%）。可在 Dirichlet `α=0.5` 或 `α=0.1` 的 Non-IID 划分下比较干净准确率与完整触发器 ASR。各对照组共享随机种子、数据划分、攻击起始轮次和评估窗口。
 
-根集规模对照可采用 LGA，并比较 FedTAP 与 FLTrust。入口从 CIFAR-10 测试数据中按类构造服务端验证子集，默认每类 20 个样本。扫描时为每个规模单独复制 YAML 配置，在现有 `raia_defense` 下添加 `validation_set_size.cifar10`，再用 `--config` 选择对应文件。总规模可设为 20、50、100、200、500，分别对应每类 2、5、10、20、50 个样本。
+根集规模对照可在 LGA 设置下比较 FedTAP 与 FLTrust。实验入口从 CIFAR-10 测试数据中按类别构造服务端验证子集，默认每类 20 个样本。为每种根集规模使用独立的 YAML 配置，在 `raia_defense` 下添加 `validation_set_size.cifar10`，并以 `--config` 指定对应文件。根集总规模可设为 20、50、100、200、500，分别对应每类 2、5、10、20、50 个样本。
 
-FedTAP 参数敏感性实验可在固定其余条件时分别改变 `beta_ref`（参考方向 EMA）、`gamma_w`（信任权重指数）、`important_ratio`（符号比较的坐标比例）或 `isolate_th`（隔离阈值）。跨种子统计和同一条曲线末段的跨轮统计应分别记录。
+参数敏感性分析可逐一调整 `beta_ref`（参考方向的 EMA 系数）、`gamma_w`（信任权重指数）、`important_ratio`（参与符号比较的坐标比例）或 `isolate_th`（隔离阈值），其余条件保持一致。分别报告跨随机种子的统计量与单次运行末段的跨轮统计量。
 
-## 曲线与表格
+## Result Processing
 
-[绘图脚本](../src/draft/plt.py)和[汇总脚本](../src/process_data.py)读取 `runs/<dataset>/<attack>/<defense>/results.json`。以下命令使用上面的 CIFAR-10 DBA 输出，绘图默认使用原始曲线，表格汇总最后 50 轮的均值和标准差。
+绘图与制表均读取 `runs/<dataset>/<attack>/<defense>/results.json`。以下命令使用 CIFAR-10 的 DBA 实验输出，以原始逐轮指标绘制曲线，并汇总最后 50 轮的均值和标准差。[绘图脚本](../src/draft/plt.py)、[制表脚本](../src/process_data.py)
 
 ```bash
 python draft/plt.py --runs_dir runs --dataset cifar10 --attack a_m --out_dir plots --asr_key asr_full
 python process_data.py --runs_dir runs --dataset cifar10 --attack a_m --last_k 50 --out_tex runs/cifar10/a_m/summary.tex
 ```
 
-可用 `--end_round` 在绘图和制表中统一截断轮次。绘图脚本在 `plots/cifar10/a_m/` 生成 PDF 曲线。
+可用 `--end_round` 为绘图与制表设定相同的截止轮次。PDF 曲线写入 `plots/cifar10/a_m/`。
