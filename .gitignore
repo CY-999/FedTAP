@@ -7,7 +7,11 @@ __pycache__/
 # ===== Python cache =====
 .pytest_cache/
 .mypy_cache/
+.ruff_cache/
 .cache/
+.venv/
+venv/
+.ipynb_checkpoints/
 
 # ===== Editor / OS files =====
 .vscode/
@@ -17,24 +21,20 @@ Thumbs.db
 # ===== Logs =====
 *.log
 nohup.out
-runs/**/logs/
-logs_rebuttal/
-src/logs_rebuttal/
 
 # ===== Experiment outputs =====
 runs*/
-src/runs*/
 logs*/
-src/logs*/
+checkpoints/
 *.pt
 *.pth
 *.ckpt
+*.safetensors
 *.npz
 *.npy
 
-# Generated plots are ignored by default, except curated paper/rebuttal figures.
+# Generated plots and curated experiment figures.
 plots*/
-src/plots*/
 !src/plots_final/
 !src/plots_final/**
 !src/plots_alpha/
@@ -43,8 +43,12 @@ src/plots*/
 # ===== Local dataset caches =====
 /mnist/
 /data/
-src/data/cifar-10-batches-py/
-src/data/cifar-100-python/
-src/data/tiny-imagenet-200/
-src/data/mnist/
-src/data/coco/
+/src/data/cifar-10-batches-py/
+/src/data/cifar-10-python.tar.gz
+/src/data/cifar-100-python/
+/src/data/cifar-100-python.tar.gz
+/src/data/tiny-imagenet-200/
+/src/data/tiny-imagenet-200.zip
+/src/data/mnist/
+/src/data/coco/
+/src/data/feature_cache/
