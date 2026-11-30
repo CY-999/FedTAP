@@ -58,6 +58,10 @@ python run_experiment.py --config experiment_config.yaml \
 
 ACC 表示无触发器测试样本上的分类准确率，ASR 表示相应触发器设置下攻击达到目标的比例。汇总表中的跨轮均值和标准差以表注标明的统计窗口为准。
 
+## 论文
+
+吉林大学 NODI Lab. 的研究稿件介绍了 FedTAP 的方法设计。[FedTAP: Trust-Aware Temporal Aggregation for Robust Federated Learning](FedTAP.pdf)
+
 ## 致谢
 
 实验框架源自 [fl_aggreagtor](https://github.com/hereshecomes/fl_aggreagtor)。
