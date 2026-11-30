@@ -5,3 +5,4 @@ scipy
 PyYAML
 matplotlib
 Pillow
+requests
